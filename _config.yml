@@ -1,0 +1,10 @@
+theme: jekyll-theme-minimal
+title: "youkar"
+description: "Jeux mobiles"
+
+# app-ads.txt doit rester servi TEL QUEL a la racine du domaine : c'est la
+# seule position ou les acheteurs publicitaires le cherchent. Jekyll recopie
+# les fichiers statiques inconnus sans y toucher, donc rien a declarer — mais
+# ne jamais l'ajouter a `exclude`.
+include:
+  - app-ads.txt
