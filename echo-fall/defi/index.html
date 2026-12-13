@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07080F">
+<title>Echo Fall</title>
+<!--
+  Page de repli du lien de défi Echo Fall : https://youkarc.github.io/echo-fall/defi/#ECHO1-…
+  Avec l'app installée, Android ouvre directement le jeu (App Link vérifié par
+  /.well-known/assetlinks.json) et cette page n'est jamais vue. Elle s'affiche
+  quand l'app manque, ou quand une messagerie ouvre le lien dans son propre
+  navigateur. Le code reste dans le fragment (#) : il n'est jamais envoyé au
+  serveur. Aucune ressource externe, aucun traceur.
+  Source : dépôt du jeu, docs/site/youkarc.github.io/.
+-->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center;
+    justify-content: center; padding: 24px;
+    background: radial-gradient(120% 80% at 50% 0%, #10183a 0%, #07080F 60%);
+    color: #E8ECFF; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { width: 100%; max-width: 420px; text-align: center; }
+  .mark { font-weight: 900; letter-spacing: .32em; color: #4DE2FF; font-size: 13px; }
+  h1 { font-size: 24px; margin: 10px 0 18px; font-weight: 800; }
+  .card {
+    border: 1px solid #4DE2FF66; background: #4DE2FF14; border-radius: 14px;
+    padding: 16px; margin-bottom: 22px;
+  }
+  .score { font-size: 22px; font-weight: 900; }
+  .how { color: #8B93BC; font-size: 14px; margin: 22px 0 12px; }
+  .bad { color: #FFC24D; }
+  a.btn, button {
+    display: block; width: 100%; min-height: 52px; margin: 10px 0; border-radius: 26px;
+    font: inherit; font-weight: 800; text-decoration: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .primary { background: #4DE2FF; color: #07080F; border: 0; }
+  .secondary { background: transparent; color: #E8ECFF; border: 1px solid #8B93BC88; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark">ECHO FALL</div>
+  <h1 id="title"></h1>
+  <div class="card" id="card" hidden><div class="score" id="score"></div></div>
+  <p class="bad" id="bad" hidden></p>
+  <a class="btn primary" id="open" hidden></a>
+  <p class="how" id="how"></p>
+  <button class="secondary" id="copy" type="button" hidden></button>
+  <a class="btn secondary" id="install" href="https://play.google.com/store/apps/details?id=com.youkar.echofall"></a>
+</main>
+<script>
+"use strict";
+const T = {
+ "fr": {
+  "title": "Un défi Echo Fall vous attend",
+  "beat": "{mode} · {score} à battre",
+  "open": "Ouvrir dans Echo Fall",
+  "how": "Pas encore le jeu ? Copiez le défi, installez Echo Fall, puis ouvrez-le : le défi vous attendra.",
+  "copy": "Copier le défi",
+  "copied": "Défi copié",
+  "install": "Installer sur Google Play",
+  "bad": "Ce lien ne contient pas de défi complet. Demandez à votre ami de le renvoyer.",
+  "modes": {
+   "1": "Rebond",
+   "2": "Chute",
+   "3": "Miroir",
+   "4": "Arc",
+   "5": "Abysses"
+  }
+ },
+ "en": {
+  "title": "An Echo Fall challenge awaits",
+  "beat": "{mode} · {score} to beat",
+  "open": "Open in Echo Fall",
+  "how": "Don't have the game yet? Copy the challenge, install Echo Fall, then open it: the challenge will be waiting.",
+  "copy": "Copy the challenge",
+  "copied": "Challenge copied",
+  "install": "Get it on Google Play",
+  "bad": "This link doesn't hold a complete challenge. Ask your friend to send it again.",
+  "modes": {
+   "1": "Bounce",
+   "2": "Fall",
+   "3": "Mirror",
+   "4": "Arc",
+   "5": "Abyss"
+  }
+ },
+ "de": {
+  "title": "Eine Echo-Fall-Herausforderung wartet",
+  "beat": "{mode} · {score} zu schlagen",
+  "open": "In Echo Fall öffnen",
+  "how": "Noch nicht installiert? Kopiere die Herausforderung, installiere Echo Fall und öffne es: Die Herausforderung wartet auf dich.",
+  "copy": "Herausforderung kopieren",
+  "copied": "Herausforderung kopiert",
+  "install": "Bei Google Play holen",
+  "bad": "Dieser Link enthält keine vollständige Herausforderung. Bitte deinen Freund, sie erneut zu senden.",
+  "modes": {
+   "1": "Sprung",
+   "2": "Fall",
+   "3": "Spiegel",
+   "4": "Bogen",
+   "5": "Abgrund"
+  }
+ },
+ "es": {
+  "title": "Te espera un reto de Echo Fall",
+  "beat": "{mode} · {score} a superar",
+  "open": "Abrir en Echo Fall",
+  "how": "¿Aún no tienes el juego? Copia el reto, instala Echo Fall y ábrelo: el reto te estará esperando.",
+  "copy": "Copiar el reto",
+  "copied": "Reto copiado",
+  "install": "Descargar en Google Play",
+  "bad": "Este enlace no contiene un reto completo. Pide a tu amigo que lo vuelva a enviar.",
+  "modes": {
+   "1": "Rebote",
+   "2": "Caída",
+   "3": "Espejo",
+   "4": "Arco",
+   "5": "Abismo"
+  }
+ },
+ "pt": {
+  "title": "Um desafio Echo Fall espera por ti",
+  "beat": "{mode} · {score} para bater",
+  "open": "Abrir no Echo Fall",
+  "how": "Ainda não tens o jogo? Copia o desafio, instala o Echo Fall e abre-o: o desafio estará à tua espera.",
+  "copy": "Copiar o desafio",
+  "copied": "Desafio copiado",
+  "install": "Disponível no Google Play",
+  "bad": "Este link não contém um desafio completo. Pede ao teu amigo que o envie de novo.",
+  "modes": {
+   "1": "Ressalto",
+   "2": "Queda",
+   "3": "Espelho",
+   "4": "Arco",
+   "5": "Abismo"
+  }
+ },
+ "nl": {
+  "title": "Er wacht een Echo Fall-uitdaging",
+  "beat": "{mode} · {score} te verslaan",
+  "open": "Openen in Echo Fall",
+  "how": "Heb je het spel nog niet? Kopieer de uitdaging, installeer Echo Fall en open het: de uitdaging staat dan klaar.",
+  "copy": "Uitdaging kopiëren",
+  "copied": "Uitdaging gekopieerd",
+  "install": "Ontdek het op Google Play",
+  "bad": "Deze link bevat geen volledige uitdaging. Vraag je vriend om hem opnieuw te sturen.",
+  "modes": {
+   "1": "Stuiter",
+   "2": "Val",
+   "3": "Spiegel",
+   "4": "Boog",
+   "5": "Afgrond"
+  }
+ },
+ "ja": {
+  "title": "Echo Fall の挑戦状が届いています",
+  "beat": "{mode}・超えるスコア {score}",
+  "open": "Echo Fall で開く",
+  "how": "まだゲームをお持ちでない場合：挑戦状をコピーし、Echo Fall をインストールして開くと、挑戦が待っています。",
+  "copy": "挑戦状をコピー",
+  "copied": "コピーしました",
+  "install": "Google Play で手に入れよう",
+  "bad": "このリンクには完全な挑戦状が含まれていません。友達にもう一度送ってもらってください。",
+  "modes": {
+   "1": "バウンド",
+   "2": "フォール",
+   "3": "ミラー",
+   "4": "アーク",
+   "5": "深淵"
+  }
+ },
+ "ko": {
+  "title": "Echo Fall 도전장이 도착했어요",
+  "beat": "{mode} · 넘어야 할 점수 {score}",
+  "open": "Echo Fall에서 열기",
+  "how": "아직 게임이 없나요? 도전장을 복사하고 Echo Fall을 설치한 뒤 열면 도전이 기다리고 있어요.",
+  "copy": "도전장 복사",
+  "copied": "복사했어요",
+  "install": "Google Play에서 받기",
+  "bad": "이 링크에는 완전한 도전장이 없어요. 친구에게 다시 보내 달라고 하세요.",
+  "modes": {
+   "1": "바운스",
+   "2": "낙하",
+   "3": "미러",
+   "4": "아크",
+   "5": "심연"
+  }
+ },
+ "zh": {
+  "title": "一份 Echo Fall 挑战在等你",
+  "beat": "{mode} · 要超过 {score} 分",
+  "open": "在 Echo Fall 中打开",
+  "how": "还没有这个游戏？先复制挑战，安装 Echo Fall 后打开它，挑战就在那里等你。",
+  "copy": "复制挑战",
+  "copied": "已复制",
+  "install": "在 Google Play 下载",
+  "bad": "这个链接里的挑战不完整。请让好友重新发送。",
+  "modes": {
+   "1": "弹跳",
+   "2": "坠落",
+   "3": "镜像",
+   "4": "弧线",
+   "5": "深渊"
+  }
+ },
+ "zh_Hant": {
+  "title": "一份 Echo Fall 挑戰在等你",
+  "beat": "{mode} · 要超越 {score} 分",
+  "open": "在 Echo Fall 中開啟",
+  "how": "還沒有這個遊戲？先複製挑戰，安裝 Echo Fall 後開啟它，挑戰就在那裡等你。",
+  "copy": "複製挑戰",
+  "copied": "已複製",
+  "install": "在 Google Play 下載",
+  "bad": "這個連結裡的挑戰不完整。請好友重新傳送。",
+  "modes": {
+   "1": "彈跳",
+   "2": "墜落",
+   "3": "鏡像",
+   "4": "弧線",
+   "5": "深淵"
+  }
+ }
+};
+const BASE = "https://youkarc.github.io/echo-fall/defi/";
+const PLAY = "https://play.google.com/store/apps/details?id=com.youkar.echofall";
+
+function pickLang() {
+  for (const raw of navigator.languages || [navigator.language || "en"]) {
+    const l = raw.toLowerCase();
+    if (l.startsWith("zh")) return /hant|tw|hk|mo/.test(l) ? "zh_Hant" : "zh";
+    const short = l.slice(0, 2);
+    if (T[short]) return short;
+  }
+  return "en";
+}
+const lang = pickLang();
+const t = T[lang];
+document.documentElement.lang = lang.replace("_", "-");
+const $ = (id) => document.getElementById(id);
+
+// Le code : dans le fragment (lien partagé) ou dans ?c= (bouton « Ouvrir »).
+const found = (location.hash + " " + location.search).match(/ECHO\d{1,3}-[A-Za-z0-9_-]+/);
+const code = found ? found[0] : null;
+
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (const b of bytes) c = crcTable[(c ^ b) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// Même format que lib/core/social/ghost_challenge.dart : CRC-32 puis deflate
+// brut de « sim;mode;graine|score|… ». Lu seulement pour afficher le score ;
+// le jeu revérifie tout.
+async function readChallenge(code) {
+  let s = code.slice(code.indexOf("-") + 1).replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bytes = Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
+  if (bytes.length < 5) return null;
+  const expected = new DataView(bytes.buffer).getUint32(0);
+  const stream = new Blob([bytes.slice(4)]).stream()
+    .pipeThrough(new DecompressionStream("deflate-raw"));
+  const payload = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (crc32(payload) !== expected) return null;
+  const parts = new TextDecoder().decode(payload).split(";");
+  if (parts.length !== 3) return null;
+  const score = Number(parts[2].split("|")[1]);
+  return Number.isFinite(score) ? { mode: Number(parts[1]), score } : null;
+}
+
+$("title").textContent = t.title;
+$("how").textContent = t.how;
+$("install").textContent = t.install;
+
+// Code abîmé (lien coupé par une messagerie) : rien à ouvrir ni à copier.
+function showBad() {
+  $("bad").textContent = t.bad;
+  $("bad").hidden = false;
+  $("open").hidden = true;
+  $("copy").hidden = true;
+}
+
+if (!code) {
+  showBad();
+} else {
+  const isAndroid = /android/i.test(navigator.userAgent);
+  if (isAndroid) {
+    // Ouvre l'app même si le lien a été ouvert dans le navigateur interne
+    // d'une messagerie ; sans l'app, Android suit browser_fallback_url.
+    const open = $("open");
+    open.textContent = t.open;
+    open.href = "intent://youkarc.github.io/echo-fall/defi/?c=" + code +
+      "#Intent;scheme=https;package=com.youkar.echofall;S.browser_fallback_url=" +
+      encodeURIComponent(PLAY) + ";end";
+    open.hidden = false;
+  }
+  // Copié, le lien attend dans le presse-papiers : à la première ouverture,
+  // l'accueil du jeu le trouve et propose le défi.
+  const copy = $("copy");
+  copy.textContent = t.copy;
+  copy.hidden = false;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(BASE + "#" + code);
+      copy.textContent = t.copied;
+    } catch (_) {
+      prompt("", BASE + "#" + code);
+    }
+  });
+  readChallenge(code).then((c) => {
+    if (!c) return showBad();
+    const mode = t.modes[c.mode] || "";
+    $("score").textContent = t.beat.replace("{mode}", mode).replace("{score}", c.score)
+      .replace(/^ · /, "");
+    $("card").hidden = false;
+  }).catch(() => {
+    // Navigateur sans DecompressionStream : pas de score affiché, les
+    // boutons marchent quand même. Sinon, c'est le code qui est abîmé.
+    if (typeof DecompressionStream !== "undefined") showBad();
+  });
+}
+</script>
+</body>
+</html>

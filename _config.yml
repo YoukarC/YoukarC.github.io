@@ -6,5 +6,10 @@ description: "Jeux mobiles"
 # seule position ou les acheteurs publicitaires le cherchent. Jekyll recopie
 # les fichiers statiques inconnus sans y toucher, donc rien a declarer — mais
 # ne jamais l'ajouter a `exclude`.
+#
+# .well-known/assetlinks.json : Jekyll ignore les dossiers qui commencent par
+# un point, il faut le nommer. Android y lit quelles apps ont le droit
+# d'ouvrir les liens https://youkarc.github.io/... (lien de défi Echo Fall).
 include:
   - app-ads.txt
+  - .well-known
